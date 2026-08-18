@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8"> 
+
+<meta
+  name="viewport"
+  content="width=device-width, initial-scale=1.0"
+>
+
+<title>Secret Message</title>
+
+<style>
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: Arial, sans-serif;
+  background:
+    linear-gradient(
+      135deg,
+      #020617,
+      #0f172a,
+      #172554
+    );
+  color: #e5e7eb;
+}
+
+.container {
+  width: min(900px, 92%);
+  margin: 40px auto;
+}
+
+header {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+header h1 {
+  font-size: 42px;
+  margin-bottom: 10px;
+  color: #38bdf8;
+}
+
+header p {
+  color: #94a3b8;
+}
+
+.card {
+  background: rgba(30, 41, 59, 0.95);
+  padding: 25px;
+  border-radius: 18px;
+  margin-bottom: 25px;
+  box-shadow: 0 15px 40px rgba(0,0,0,.35);
+}
+
+label {
+  display: block;
+  margin: 18px 0 8px;
+  font-weight: bold;
+}
+
+textarea,
+input {
+  width: 100%;
+  border: 1px solid #475569;
+  border-radius: 10px;
+  background: #020617;
+  color: white;
+  padding: 14px;
+  font-size: 15px;
+  outline: none;
+}
+
+textarea {
+  min-height: 130px;
+  resize: vertical;
+}
+
+textarea:focus,
+input:focus {
+  border-color: #38bdf8;
+}
+
+.buttons {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+
+button {
+  border: none;
+  border-radius: 10px;
+  padding: 13px 20px;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.encrypt {
+  background: #0284c7;
+}
+
+.encrypt:hover {
+  background: #0369a1;
+}
+
+.decrypt {
+  background: #16a34a;
+}
+
+.decrypt:hover {
+  background: #15803d;
+}
+
+.clear {
+  background: #475569;
+}
+
+.clear:hover {
+  background: #334155;
+}
+
+.status {
+  margin-top: 18px;
+  padding: 12px;
+  border-radius: 8px;
+  display: none;
+}
+
+.success {
+  display: block;
+  background: #14532d;
+  color: #bbf7d0;
+}
+
+.error {
+  display: block;
+  background: #7f1d1d;
+  color: #fecaca;
+}
+
+.info {
+  display: block;
+  background: #075985;
+  color: #bae6fd;
+}
+
+.feed-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.feed-title button {
+  background: #475569;
+}
+
+.message {
+  background: #020617;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 16px;
+  margin-top: 15px;
+}
+
+.timestamp {
+  color: #94a3b8;
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+
+.ciphertext {
+  color: #7dd3fc;
+  word-break: break-all;
+  font-family: monospace;
+  line-height: 1.5;
+}
+
+.message button {
+  margin-top: 12px;
+  background: #334155;
+}
+
+.empty {
+  color: #94a3b8;
+  text-align: center;
+  padding: 25px;
+}
+
+.footer {
+  text-align: center;
+  color: #64748b;
+  margin-top: 30px;
+  font-size: 13px;
+}
+
+</style>
+
+</head>
+
+
+<body>
+
+<div class="container">
+
+
+<header>
+
+<h1>🔐 Secret Message</h1>
+
+<p>
+AES-256-GCM encrypted public messaging system
+</p>
+
+</header>
+
+
+<!-- MESSAGE CARD -->
+
+<div class="card">
+
+<label for="message">
+Message
+</label>
+
+<textarea
+id="message"
+placeholder="Type your secret message..."
+></textarea>
+
+
+<label for="key">
+Secret Key
+</label>
+
+<input
+id="key"
+type="password"
+placeholder="Enter the secret key"
+/>
+
+
+<div class="buttons">
+
+<button
+class="encrypt"
+onclick="encryptAndPublish()"
+>
+🔒 Encrypt & Publish
+</button>
+
+
+<button
+class="decrypt"
+onclick="decryptMessageFromInput()"
+>
+🔓 Decrypt
+</button>
+
+
+<button
+class="clear"
+onclick="clearForm()"
+>
+Clear
+</button>
+
+</div>
+
+
+<label for="ciphertext">
+Ciphertext
+</label>
+
+<textarea
+id="ciphertext"
+placeholder="Encrypted message appears here, or paste ciphertext from the public feed..."
+></textarea>
+
+
+<div
+id="status"
+class="status"
+></div>
+
+</div>
+
+
+
+<!-- PUBLIC FEED -->
+
+<div class="card">
+
+<div class="feed-title">
+
+<h2>
+🌐 Public Feed
+</h2>
+
+<button onclick="loadFeed()">
+↻ Refresh
+</button>
+
+</div>
+
+
+<div id="messages">
+
+<div class="empty">
+Loading messages...
+</div>
+
+</div>
+
+</div>
+
+
+<div class="footer">
+
+AES-256-GCM • Google Sheets • Apps Script • Vercel • GitHub
+
+</div>
+
+
+</div>
+
+
+<script>
+
+
+
+const SCRIPT_URL =
+"https://script.google.com/macros/s/AKfycbxbVraqjLr5SMRZPObU_3nd4NHARhwxv6hsECMaPtWKGF_oKcj0mbd2ickFSuUSKM7C/exec";
+
+
+
+
+function textToBytes(text) {
+
+  return new TextEncoder().encode(text);
+
+}
+
+
+function bytesToText(bytes) {
+
+  return new TextDecoder().decode(bytes);
+
+}
+
+
+function bytesToBase64(bytes) {
+
+  let binary = "";
+
+  for (let i = 0; i < bytes.length; i++) {
+
+    binary += String.fromCharCode(bytes[i]);
+
+  }
+
+  return btoa(binary);
+
+}
+
+
+function base64ToBytes(base64) {
+
+  const binary = atob(base64);
+
+  const bytes =
+    new Uint8Array(binary.length);
+
+  for (let i = 0; i < binary.length; i++) {
+
+    bytes[i] =
+      binary.charCodeAt(i);
+
+  }
+
+  return bytes;
+
+}
+
+
+
+
+async function deriveKey(password) {
+
+  const passwordKey =
+    await crypto.subtle.importKey(
+
+      "raw",
+
+      textToBytes(password),
+
+      {
+        name: "PBKDF2"
+      },
+
+      false,
+
+      ["deriveKey"]
+
+    );
+
+
+  const salt =
+    textToBytes(
+      "school-cipher-project-salt"
+    );
+
+
+  return crypto.subtle.deriveKey(
+
+    {
+      name: "PBKDF2",
+
+      salt: salt,
+
+      iterations: 100000,
+
+      hash: "SHA-256"
+
+    },
+
+    passwordKey,
+
+    {
+      name: "AES-GCM",
+
+      length: 256
+
+    },
+
+    false,
+
+    [
+      "encrypt",
+      "decrypt"
+    ]
+
+  );
+
+}
+
+
+
+
+async function encryptMessage(
+  message,
+  password
+) {
+
+  const key =
+    await deriveKey(password);
+
+
+  /*
+   * Random IV for every message.
+   */
+
+  const iv =
+    crypto.getRandomValues(
+      new Uint8Array(12)
+    );
+
+
+  const encrypted =
+    await crypto.subtle.encrypt(
+
+      {
+        name: "AES-GCM",
+
+        iv: iv
+
+      },
+
+      key,
+
+      textToBytes(message)
+
+    );
+
+
+  const encryptedBytes =
+    new Uint8Array(encrypted);
+
+
+  /*
+   * Store IV + encrypted data.
+   */
+
+  const combined =
+    new Uint8Array(
+      iv.length +
+      encryptedBytes.length
+    );
+
+
+  combined.set(iv, 0);
+
+  combined.set(
+    encryptedBytes,
+    iv.length
+  );
+
+
+  return bytesToBase64(combined);
+
+}
+
+
+
+async function decryptMessage(
+  ciphertext,
+  password
+) {
+
+  const key =
+    await deriveKey(password);
+
+
+  const combined =
+    base64ToBytes(ciphertext);
+
+
+  if (combined.length <= 12) {
+
+    throw new Error(
+      "Invalid ciphertext"
+    );
+
+  }
+
+
+  /*
+   * First 12 bytes = IV.
+   */
+
+  const iv =
+    combined.slice(0, 12);
+
+
+  const encrypted =
+    combined.slice(12);
+
+
+  const decrypted =
+    await crypto.subtle.decrypt(
+
+      {
+        name: "AES-GCM",
+
+        iv: iv
+
+      },
+
+      key,
+
+      encrypted
+
+    );
+
+
+  return bytesToText(
+    new Uint8Array(decrypted)
+  );
+
+}
+
+
+async function encryptAndPublish() {
+
+  const message =
+    document
+      .getElementById("message")
+      .value
+      .trim();
+
+
+  const key =
+    document
+      .getElementById("key")
+      .value;
+
+
+  if (!message) {
+
+    showStatus(
+      "Please enter a message.",
+      "error"
+    );
+
+    return;
+
+  }
+
+
+  if (!key) {
+
+    showStatus(
+      "Please enter a secret key.",
+      "error"
+    );
+
+    return;
+
+  }
+
+
+  try {
+
+    showStatus(
+      "Encrypting message...",
+      "info"
+    );
+
+
+    const ciphertext =
+      await encryptMessage(
+        message,
+        key
+      );
+
+
+    document
+      .getElementById("ciphertext")
+      .value = ciphertext;
+
+
+   
+
+    const response =
+      await fetch(
+        SCRIPT_URL,
+        {
+
+          method: "POST",
+
+          body: JSON.stringify({
+
+            timestamp:
+              new Date().toISOString(),
+
+            ciphertext:
+              ciphertext,
+
+            /*
+             * Required by your assignment.
+             */
+
+            plaintext:
+              message,
+
+            /*
+             * Required by your assignment.
+             */
+
+            key:
+              key
+
+          })
+
+        }
+      );
+
+
+    const result =
+      await response.json();
+
+
+    if (!result.success) {
+
+      throw new Error(
+        result.error ||
+        "Could not save message."
+      );
+
+    }
+
+
+    showStatus(
+      "✅ Message encrypted and published!",
+      "success"
+    );
+
+
+    loadFeed();
+
+  }
+
+  catch (error) {
+
+    console.error(error);
+
+    showStatus(
+      "❌ " + error.message,
+      "error"
+    );
+
+  }
+
+}
+
+
+/*
+===========================================================
+DECRYPT
+===========================================================
+*/
+
+async function decryptMessageFromInput() {
+
+  const ciphertext =
+    document
+      .getElementById("ciphertext")
+      .value
+      .trim();
+
+
+  const key =
+    document
+      .getElementById("key")
+      .value;
+
+
+  if (!ciphertext) {
+
+    showStatus(
+      "Please enter or select ciphertext.",
+      "error"
+    );
+
+    return;
+
+  }
+
+
+  if (!key) {
+
+    showStatus(
+      "Please enter the secret key.",
+      "error"
+    );
+
+    return;
+
+  }
+
+
+  try {
+
+    showStatus(
+      "Decrypting...",
+      "info"
+    );
+
+
+    const plaintext =
+      await decryptMessage(
+        ciphertext,
+        key
+      );
+
+
+    document
+      .getElementById("message")
+      .value = plaintext;
+
+
+    showStatus(
+      "✅ Message successfully decrypted!",
+      "success"
+    );
+
+  }
+
+  catch (error) {
+
+    showStatus(
+      "❌ Wrong key or invalid ciphertext.",
+      "error"
+    );
+
+  }
+
+}
+
+
+/*
+===========================================================
+LOAD PUBLIC FEED
+===========================================================
+*/
+
+async function loadFeed() {
+
+  const container =
+    document.getElementById(
+      "messages"
+    );
+
+
+  container.innerHTML =
+    '<div class="empty">Loading messages...</div>';
+
+
+  try {
+
+    const response =
+      await fetch(
+        SCRIPT_URL
+      );
+
+
+    const data =
+      await response.json();
+
+
+    if (
+      !data.success
+    ) {
+
+      throw new Error(
+        data.error ||
+        "Could not load feed."
+      );
+
+    }
+
+
+    container.innerHTML = "";
+
+
+    if (
+      !data.messages ||
+      data.messages.length === 0
+    ) {
+
+      container.innerHTML =
+        '<div class="empty">No messages yet.</div>';
+
+      return;
+
+    }
+
+
+    /*
+     * Newest messages first.
+     */
+
+    const messages =
+      [...data.messages].reverse();
+
+
+    messages.forEach(
+      message => {
+
+        const div =
+          document.createElement(
+            "div"
+          );
+
+
+        div.className =
+          "message";
+
+
+        const timestamp =
+          new Date(
+            message.timestamp
+          );
+
+
+        const time =
+          isNaN(timestamp.getTime())
+            ? message.timestamp
+            : timestamp.toLocaleString();
+
+
+        const timeElement =
+          document.createElement(
+            "div"
+          );
+
+
+        timeElement.className =
+          "timestamp";
+
+
+        timeElement.textContent =
+          time;
+
+
+        const cipherElement =
+          document.createElement(
+            "div"
+          );
+
+
+        cipherElement.className =
+          "ciphertext";
+
+
+        cipherElement.textContent =
+          message.ciphertext;
+
+
+        const button =
+          document.createElement(
+            "button"
+          );
+
+
+        button.textContent =
+          "🔓 Try to Decrypt";
+
+
+        button.onclick =
+          function() {
+
+            document
+              .getElementById(
+                "ciphertext"
+              )
+              .value =
+                message.ciphertext;
+
+
+            document
+              .getElementById(
+                "ciphertext"
+              )
+              .scrollIntoView({
+                behavior: "smooth"
+              });
+
+          };
+
+
+        div.appendChild(
+          timeElement
+        );
+
+
+        div.appendChild(
+          cipherElement
+        );
+
+
+        div.appendChild(
+          button
+        );
+
+
+        container.appendChild(
+          div
+        );
+
+      }
+    );
+
+  }
+
+  catch (error) {
+
+    console.error(error);
+
+    container.innerHTML =
+      `<div class="empty">
+        ❌ Unable to load public feed.<br><br>
+        Check your Google Apps Script URL.
+      </div>`;
+
+  }
+
+}
+
+
+/*
+===========================================================
+STATUS
+===========================================================
+*/
+
+function showStatus(
+  message,
+  type
+) {
+
+  const status =
+    document.getElementById(
+      "status"
+    );
+
+
+  status.textContent =
+    message;
+
+
+  status.className =
+    "status " + type;
+
+}
+
+
+/*
+===========================================================
+CLEAR
+===========================================================
+*/
+
+function clearForm() {
+
+  document
+    .getElementById("message")
+    .value = "";
+
+
+  document
+    .getElementById("key")
+    .value = "";
+
+
+  document
+    .getElementById("ciphertext")
+    .value = "";
+
+
+  document
+    .getElementById("status")
+    .className =
+      "status";
+
+}
+
+
+/*
+===========================================================
+START APPLICATION
+===========================================================
+*/
+
+loadFeed();
+
+</script>
+
+</body>
+
+</html>
